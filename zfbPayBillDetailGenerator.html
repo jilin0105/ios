@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支付宝付款账单详情生成器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入分离出的时间选择器样式 -->
+    <link rel="stylesheet" href="timePicker.css"> 
+    <script src="./zfbPayBillDetailGenerator_files/ZFBregions.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .settings-panel {
+            padding: 25px;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eaeaea;
+            color: #1677FF;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-title i {
+            font-size: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        input[type="text"]:not(#timePart), input[type="date"], select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 15px;
+            transition: all 0.3s;
+        }
+        
+        input[type="text"]:not(#timePart):focus, input[type="date"]:focus, select:focus {
+            border-color: #1677FF;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+        }
+        
+        .btn {
+            display: inline-block;
+            background: #1677FF;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            background: #0d5cd9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(22, 119, 255, 0.3);
+        }
+        
+        .btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: #4a6ee0;
+            margin-left: 10px;
+        }
+        
+        .fixed-info {
+            background: #f8f9fa;
+            padding: 12px 15px;
+            border-radius: 6px;
+            border: 1px solid #e9ecef;
+            margin-bottom: 10px;
+            font-size: 15px;
+            color: #495057;
+        }
+        
+        /* Removed .action-group as trade number and barcode are no longer user editable */
+        
+        /* 日期时间组合样式 */
+        .datetime-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .datetime-group input {
+            flex: 1;
+        }
+
+        /* Make timePart input read-only and trigger the picker */
+        .datetime-group input[type="text"]#timePart {
+            cursor: pointer;
+            width: 100%; /* Ensure it takes full width within its flex item */
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 15px;
+            background-color: #fff;
+        }
+        
+        .current-region {
+            background: #e6f7ff;
+            padding: 10px 15px;
+            border-radius: 6px;
+            border: 1px solid #91d5ff;
+            margin-bottom: 15px;
+            font-weight: 500;
+            color: #0958d9;
+        }
+
+        /* 隐藏交易单号和条码的显示 */
+        /* These elements are completely removed from HTML now, so these styles are redundant but harmless */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="settings-panel">
+            <div class="form-group">
+                <h3 class="section-title"><i class="fas fa-cog"></i> 参数设置</h3>
+                
+                <label for="merchantName">商户名称</label>
+                <input type="text" id="merchantName" placeholder="请输入商户名称">
+                
+                <label for="merchantFullName">商户全称</label>
+                <input type="text" id="merchantFullName" placeholder="请输入商户全称">
+                
+                <label for="transferAmount">支付金额 (元)</label>
+                <input type="text" id="transferAmount" placeholder="请输入金额" value="">
+                
+                <div class="fixed-info">
+                    <strong>当前状态：</strong>交易成功
+                </div>
+                
+                <label for="paymentTime">支付时间</label>
+                <div class="datetime-group">
+                    <input type="date" id="datePart">
+                    <!-- 修改为只读文本输入框，由自定义时间选择器控制 -->
+                    <input type="text" id="timePart" placeholder="HH:MM:SS" readonly>
+                </div>
+                
+                <label for="productName">商品名称</label>
+                <input type="text" id="productName">
+                
+                <label for="paymentMethod">支付方式</label>
+                <input type="text" id="paymentMethod">
+                
+                <label for="acquirer">收单机构</label>
+                <input type="text" id="acquirer" placeholder="请输入收单机构">
+                
+                <label for="clearingService">收款清算服务</label>
+                <input type="text" id="clearingService" placeholder="请输入收款清算服务">
+                
+                <!-- 交易单号和条码数字的标签和输入框已移除 -->
+            </div>
+            
+            <button class="btn" id="previewBtn">
+                <i class="fas fa-eye"></i> 立即生成
+            </button>
+
+            <button class="btn" onclick="backToApp()" 
+                    style="background: #6c757d; margin-top: 10px; width: 100%;">
+                <i class="fas fa-arrow-left"></i> 返回上一页
+            </button>
+        </div>
+    </div>
+
+    <!-- Time Picker Modal HTML (保持在主HTML中，由 timePicker.js 控制显示) -->
+    <div id="timePickerModal" class="time-picker-modal" style="display: none;">
+        <div class="time-picker-content">
+            <div class="time-picker-header">
+                设置时间
+            </div>
+            <div class="time-picker-body">
+                <div class="time-picker-columns">
+                    <div class="time-picker-column" id="hourColumn">
+                        <!-- Numbers will be generated here by JS -->
+                    </div>
+                    <span class="colon">:</span>
+                    <div class="time-picker-column" id="minuteColumn">
+                        <!-- Numbers will be generated here by JS -->
+                    </div>
+                    <span class="colon">:</span>
+                    <div class="time-picker-column" id="secondColumn">
+                        <!-- Numbers will be generated here by JS -->
+                    </div>
+                </div>
+                <div class="time-picker-selection-lines"></div>
+            </div>
+            <div class="time-picker-footer">
+                <button id="timePickerClear" class="btn-text">清除</button>
+                <button id="timePickerCancel" class="btn-text">取消</button>
+                <button id="timePickerSet" class="btn-text btn-primary">设置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入分离出的时间选择器JS逻辑 -->
+    <script src="timePicker.js"></script>
+    <script>
+    // 返回APP函数 (简化为浏览器返回)
+    function backToApp() {
+        window.history.back();
+    }
+
+    // 更新当前地区显示 (保留，但可能需要ZFBregions.js支持)
+    function updateRegionDisplay(regionName) {
+        // This element is not present in the HTML, so this function will do nothing.
+        // const display = document.getElementById('currentRegionDisplay');
+        // if (display) {
+        //     display.innerHTML = `<i class="fas fa-check-circle"></i> 当前地区：${regionName}`;
+        // }
+    }
+
+    // 定义变量来存储自动生成的交易单号和条码数字
+    let generatedTradeNumber = '';
+    let generatedBarcodeNumber = '';
+    // 固定的商户单号描述文本
+    const staticMerchantRefundText = '可在支持的商户扫码退款';
+
+    // 获取用户选择的日期时间对象
+    function getSelectedDateTime() {
+        const date = document.getElementById('datePart').value;
+        const time = document.getElementById('timePart').value; // 从文本输入框获取
+        
+        if (date && time) {
+            return new Date(`${date}T${time}`);
+        }
+        return new Date();
+    }
+
+    // 生成随机数字字符串
+    function generateRandomNumbers(length) {
+        let result = '';
+        for (let i = 0; i < length; i++) {
+            result += Math.floor(Math.random() * 10);
+        }
+        return result;
+    }
+
+    // 生成交易单号 (恢复到原始逻辑)
+    function generateTradeNumberFunc() {
+        const dateObj = getSelectedDateTime();
+        const year = dateObj.getFullYear();
+        const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const day = String(dateObj.getDate()).padStart(2, '0');
+        const hours = String(dateObj.getHours()).padStart(2, '0');
+        const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+        const seconds = String(dateObj.getSeconds()).padStart(2, '0');
+        
+        // 年月日时分秒：YYYYMMDDHHMMSS (14位)
+        const dateTimePart = `${year}${month}${day}${hours}${minutes}${seconds}`;
+        const randomFour1 = generateRandomNumbers(4);
+        const randomFour2 = generateRandomNumbers(4);
+        
+        generatedTradeNumber = `420000${randomFour1}${dateTimePart}${randomFour2}`;
+    }
+
+    // 生成条码数字 (恢复到原始逻辑)
+    function generateBarcodeNumberFunc() {
+        // 原始代码中条码是固定的文本，但如果需要生成，则这里需要调整
+        // 暂时按照原始HTML中的“0021******点击查看订单号”处理，或者如果需要生成，请提供具体规则
+        generatedBarcodeNumber = "0021******点击查看订单号"; // 保持原始的固定文本或根据需要生成
+    }
+
+
+    // 生成商品代码 - 根据地区配置使用不同算法
+    function generateProductCode() {
+        // 确保 ZFBregions.js 已加载且 getCurrentZFBConfig 函数存在
+        if (typeof getCurrentZFBConfig === 'undefined') {
+            console.warn('ZFBregions.js 或 getCurrentZFBConfig 未定义，商品代码生成将使用默认逻辑或为空。');
+            return ''; // 返回空字符串或默认值
+        }
+
+        const config = getCurrentZFBConfig();
+        const dateObj = getSelectedDateTime();
+        
+        switch(config.productCodeAlgorithm) {
+            case 'date_random':
+                // 深圳算法：00081205 + 年份后两位 + 月日时分秒 + 7位随机 + )
+                const year1 = String(dateObj.getFullYear()).slice(-2); // 年份后两位
+                const month1 = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const day1 = String(dateObj.getDate()).padStart(2, '0');
+                const hours1 = String(dateObj.getHours()).padStart(2, '0');
+                const minutes1 = String(dateObj.getMinutes()).padStart(2, '0');
+                const seconds1 = String(dateObj.getSeconds()).padStart(2, '0');
+                // 年份后两位 + 月日时分秒 = 2+2+2+2+2+2 = 12位
+                const dateTimePart1 = `${year1}${month1}${day1}${hours1}${minutes1}${seconds1}`;
+                const randomPart1 = Math.random().toString().substring(2, 9).padEnd(7, '0'); // 7位随机
+                return `${config.productCodePrefix}${dateTimePart1}${randomPart1})`;
+                            
+            case 'datetime_random':
+                // 广东算法：ES010031 + 12位随机 + 年月日时分秒
+                const year2 = String(dateObj.getFullYear()).slice(-2);
+                const month2 = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const day2 = String(dateObj.getDate()).padStart(2, '0');
+                const hours2 = String(dateObj.getHours()).padStart(2, '0');
+                const minutes2 = String(dateObj.getMinutes()).padStart(2, '0');
+                const seconds2 = String(dateObj.getSeconds()).padStart(2, '0');
+                const dateTimePart = `${year2}${month2}${day2}${hours2}${minutes2}${seconds2}`;
+                const randomPart2 = Math.random().toString().substring(2, 14).padEnd(12, '0'); // 12位随机
+                return `${config.productCodePrefix}${randomPart2}${dateTimePart}`;
+                
+            case 'empty':
+                // 河北算法：空值
+                return '';
+                
+            default:
+                return '';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeApp();
+
+        function initializeApp() {
+            // 获取DOM元素
+            const merchantName = document.getElementById('merchantName');
+            const merchantFullName = document.getElementById('merchantFullName');
+            const transferAmount = document.getElementById('transferAmount');
+            const datePart = document.getElementById('datePart');
+            const timePart = document.getElementById('timePart'); // 现在是文本输入框
+            const productName = document.getElementById('productName');
+            const paymentMethod = document.getElementById('paymentMethod');
+            const acquirer = document.getElementById('acquirer');
+            const clearingService = document.getElementById('clearingService');
+            const previewBtn = document.getElementById('previewBtn');
+            
+            // 初始化配置管理器 (假设ZFBregions.js已加载并定义了initZFBConfig)
+            if (typeof initZFBConfig !== 'undefined') {
+                initZFBConfig();
+            } else {
+                console.warn('initZFBConfig 函数未定义。地区配置可能无法正常工作。');
+            }
+            
+            // 设置默认时间为当前时间
+            function setDefaultDateTime() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                const seconds = String(now.getSeconds()).padStart(2, '0');
+                
+                datePart.value = `${year}-${month}-${day}`;
+                timePart.value = `${hours}:${minutes}:${seconds}`; // 更新文本输入框
+            }
+
+            // 初始化 TimePicker，并将其绑定到 timePart 输入框
+            TimePicker.init(timePart);
+            
+            // 格式化时间为指定格式
+            function formatDateTime(dateTimeStr) {
+                try {
+                    const date = new Date(dateTimeStr);
+                    if (isNaN(date.getTime())) {
+                        // 如果解析失败，使用当前时间
+                        const now = new Date();
+                        const year = now.getFullYear();
+                        const month = String(now.getMonth() + 1).padStart(2, '0');
+                        const day = String(now.getDate()).padStart(2, '0');
+                        const hours = String(now.getHours()).padStart(2, '0');
+                        const minutes = String(now.getMinutes()).padStart(2, '0');
+                        const seconds = String(now.getSeconds()).padStart(2, '0');
+                        return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+                    }
+                    
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const hours = String(date.getHours()).padStart(2, '0');
+                    const minutes = String(date.getMinutes()).padStart(2, '0');
+                    const seconds = String(date.getSeconds()).padStart(2, '0');
+                    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+                } catch (error) {
+                    console.error('时间格式化错误:', error);
+                    const now = new Date();
+                    const year = now.getFullYear();
+                    const month = String(now.getMonth() + 1).padStart(2, '0');
+                    const day = String(now.getDate()).padStart(2, '0');
+                    const hours = String(now.getHours()).padStart(2, '0');
+                    const minutes = String(now.getMinutes()).padStart(2, '0');
+                    const seconds = String(now.getSeconds()).padStart(2, '0');
+                    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+                }
+            }
+            
+            // 保存设置并跳转
+            previewBtn.addEventListener('click', function() {
+                console.log('立即生成按钮被点击');
+                
+                const config = typeof getCurrentZFBConfig !== 'undefined' ? getCurrentZFBConfig() : {}; // 安全获取配置
+                console.log('当前配置:', config);
+                
+                // 检查必填字段 - 直接在输入框提示
+                if (!transferAmount.value) {
+                    transferAmount.placeholder = '请输入金额！';
+                    transferAmount.style.borderColor = '#ff4d4f';
+                    transferAmount.focus();
+                    
+                    // 2秒后恢复
+                    setTimeout(() => {
+                        transferAmount.placeholder = '请输入金额';
+                        transferAmount.style.borderColor = '';
+                    }, 2000);
+                    return;
+                }
+                
+                // 自动生成商品代码
+                const productCode = generateProductCode();
+                console.log('生成的商品代码:', productCode);
+                
+                const dateTimeStr = getSelectedDateTime(); // 使用新的获取方法
+                console.log('支付时间:', dateTimeStr);
+                
+                const formattedTime = formatDateTime(dateTimeStr);
+                console.log('格式化时间:', formattedTime);
+
+                // 确保在点击生成前，交易单号和条码已最新生成
+                generateTradeNumberFunc();
+                generateBarcodeNumberFunc();
+                
+                const settings = {
+                    merchantName: merchantName.value,
+                    merchantFullName: merchantFullName.value,
+                    transferAmount: transferAmount.value,
+                    paymentStatus: '交易成功',
+                    paymentTime: formattedTime,
+                    productName: productName.value,
+                    productCode: productCode,
+                    paymentMethod: paymentMethod.value,
+                    tradeNumber: generatedTradeNumber, // 使用自动生成的交易单号
+                    acquirer: acquirer.value,
+                    clearingService: clearingService.value,
+                    barcodeNumber: generatedBarcodeNumber, // 使用自动生成的条码
+                    merchantRefundText: staticMerchantRefundText, // 添加固定的商户单号描述
+                    avatar: config.avatar || 'igs/zfb.png',
+                    breakPositions: config.breakPositions,
+                    showProductCode: config.showProductCode
+                };
+                
+                console.log('保存的设置:', settings);
+                localStorage.setItem('billSettings', JSON.stringify(settings));
+                console.log('跳转到预览页面');
+                
+                window.location.href = 'zfbAllBills.html';
+            });
+            
+            // 移除了 generateTradeNumberBtn 的事件绑定，因为按钮已移除
+            
+            // 金额输入验证
+            transferAmount.addEventListener('input', function() {
+                this.value = this.value.replace(/[^\d.]/g, '');
+                if ((this.value.match(/\./g) || []).length > 1) {
+                    this.value = this.value.slice(0, -1);
+                }
+            });
+            
+            // 初始化
+            setDefaultDateTime();
+            generateTradeNumberFunc(); // 页面加载时生成一次
+            generateBarcodeNumberFunc(); // 页面加载时生成一次
+            
+            // 更新地区显示 (此函数在HTML中没有对应的元素，所以不会有视觉效果)
+            const initialConfig = typeof getCurrentZFBConfig !== 'undefined' ? getCurrentZFBConfig() : null;
+            if (initialConfig) {
+                updateRegionDisplay(initialConfig.merchantName);
+            }
+        }
+    });
+    </script>
+</body>
+</html>
