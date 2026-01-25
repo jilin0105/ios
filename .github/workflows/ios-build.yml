@@ -15,22 +15,22 @@ jobs:
         with:
           node-version: 20
 
-      - name: 初始化 Capacitor 环境
+      - name: 初始化环境
         run: |
-          # 安装最新工具
+          # 1. 安装最新版工具
           npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
           
-          # 使用正确的 --web-dir 参数 (小写连字符)
-          # 如果仓库里没有配置文件，则初始化它
-          if [ ! -f "capacitor.config.json" ]; then
-            npx cap init MyWebApp com.example.app --web-dir .
-          fi
+          # 2. 核心初始化（注意：这里已经修改为 --web-dir）
+          # 我们直接跳过判断，强制生成配置
+          npx cap init MyWebApp com.example.app --web-dir . --confirm
 
-          # 强制添加 iOS 平台
+          # 3. 添加 iOS 平台
           npx cap add ios
+          
+          # 4. 同步资源
           npx cap sync ios
 
-      - name: 编译未签名产物
+      - name: 编译 Xcode 项目
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace \
                      -scheme App \
@@ -40,18 +40,17 @@ jobs:
                      CODE_SIGNING_ALLOWED=NO \
                      CODE_SIGNING_REQUIRED=NO \
                      CODE_SIGN_IDENTITY="" \
-                     CODE_SIGN_ENTITLEMENTS="" \
-                     GCC_GENERATE_DEBUGGING_SYMBOLS=NO
+                     CODE_SIGN_ENTITLEMENTS=""
 
-      - name: 打包为 IPA
+      - name: 导出 IPA
         run: |
           mkdir -p output/Payload
           cp -R build/Build/Products/Debug-iphoneos/App.app output/Payload/
           cd output
           zip -r ../Unsigned_App.ipa Payload
 
-      - name: 上传文件
+      - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
-          name: ios-ipa-result
+          name: ios-unsigned-ipa
           path: Unsigned_App.ipa
