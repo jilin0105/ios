@@ -5,19 +5,24 @@ jobs:
   ios-job:
     runs-on: macos-latest
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@v4
-      - name: Setup Node
+
+      - name: 设置 Node.js
+        # 必须升级到 22 以适配最新的 Capacitor 8.0
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Install and Build
+          node-version: 22
+
+      - name: 安装并构建环境
         run: |
           npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
+          # 使用修正后的参数 --web-dir
           npx cap init MyWebApp com.example.app --web-dir . --confirm
           npx cap add ios
           npx cap sync ios
-      - name: Compile
+
+      - name: 编译 Xcode 项目
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace \
                      -scheme App \
@@ -27,13 +32,15 @@ jobs:
                      CODE_SIGNING_ALLOWED=NO \
                      CODE_SIGNING_REQUIRED=NO \
                      CODE_SIGN_IDENTITY=""
-      - name: Package
+
+      - name: 封装为 IPA
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Debug-iphoneos/App.app Payload/
           zip -r Unsigned_App.ipa Payload
-      - name: Upload
+
+      - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
-          name: my-app
+          name: ios-unsigned-app
           path: Unsigned_App.ipa
