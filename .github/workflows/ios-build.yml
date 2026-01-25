@@ -18,15 +18,15 @@ jobs:
           # 1. 创建符合规范的子目录
           mkdir -p www_dist
           
-          # 2. 搬运网页源码（HTML和文件夹）到子目录，并避开配置文件
-          # 使用扩展通配符排除掉不需要打包进 App 的项目配置
+          # 2. 搬运源码：将 HTML 和资源文件夹移动到 www_dist
+          # 使用扩展通配符排除掉配置文件和系统目录，避免循环拷贝
           shopt -s extglob
           cp -R !(www_dist|ios|.github|.git|node_modules|package*|capacitor*) www_dist/ 2>/dev/null || true
           
           # 3. 安装最新环境
           npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
           
-          # 4. 初始化 (web-dir 指向 www_dist 避开权限报错)
+          # 4. 初始化：指定 web-dir 为刚创建的子目录
           npx cap init MyWebApp com.example.app --web-dir www_dist
           
           # 5. 添加并同步 iOS 平台
@@ -42,8 +42,7 @@ jobs:
                      -derivedDataPath build \
                      CODE_SIGNING_ALLOWED=NO \
                      CODE_SIGNING_REQUIRED=NO \
-                     CODE_SIGN_IDENTITY="" \
-                     CODE_SIGN_ENTITLEMENTS=""
+                     CODE_SIGN_IDENTITY=""
 
       - name: 制作 IPA
         run: |
@@ -51,7 +50,7 @@ jobs:
           cp -R build/Build/Products/Debug-iphoneos/App.app Payload/
           zip -r Unsigned_App.ipa Payload
 
-      - name: 上传 IPA 产物
+      - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
           name: ios-unsigned-ipa
