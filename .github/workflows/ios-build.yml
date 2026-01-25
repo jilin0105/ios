@@ -13,35 +13,38 @@ jobs:
         with:
           node-version: 22
 
-      - name: 自动修复目录并强制初始化
+      - name: 自动修复目录并初始化
         run: |
           # 1. 创建符合规范的子目录 www_dist
           mkdir -p www_dist
-          
-          # 2. 搬运源码：将根目录网页文件移入子目录
           shopt -s extglob
           cp -R !(www_dist|ios|.github|.git|node_modules|package*|capacitor*) www_dist/ 2>/dev/null || true
           
-          # 3. 安装工具
+          # 2. 安装环境
           npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
           
-          # 4. 初始化（移除了报错的 --confirm 参数）
-          # 如果已有配置文件，脚本会直接更新它
+          # 3. 初始化配置并强制添加 iOS 平台
           npx cap init MyWebApp com.example.app --web-dir www_dist
           
-          # 5. 添加并同步 iOS 平台
+          # 关键点：强制生成 Xcode Workspace 结构
           npx cap add ios
           npx cap sync ios
 
       - name: 编译 Xcode 项目
         run: |
-          # 编译前检查关键文件是否存在
-          if [ ! -d "ios/App/App.xcworkspace" ]; then
-            echo "错误：工程文件未生成，尝试重新运行 sync"
-            npx cap sync ios
+          # 自动寻找项目路径，适配不同版本的 Capacitor 结构
+          WORKSPACE_PATH=$(find ios -name "*.xcworkspace" | head -n 1)
+          if [ -z "$WORKSPACE_PATH" ]; then
+            echo "错误：未发现 .xcworkspace 文件，尝试使用 .xcodeproj"
+            PROJECT_PATH=$(find ios -name "*.xcodeproj" | head -n 1)
+            BUILD_CMD="-project $PROJECT_PATH"
+          else
+            BUILD_CMD="-workspace $WORKSPACE_PATH"
           fi
 
-          xcodebuild -workspace ios/App/App.xcworkspace \
+          echo "正在使用工程文件: $WORKSPACE_PATH $PROJECT_PATH"
+
+          xcodebuild $BUILD_CMD \
                      -scheme App \
                      -configuration Debug \
                      -sdk iphoneos \
@@ -54,7 +57,9 @@ jobs:
       - name: 制作 IPA
         run: |
           mkdir -p Payload
-          cp -R build/Build/Products/Debug-iphoneos/App.app Payload/
+          # 自动定位生成的 .app 文件位置
+          APP_PATH=$(find build -name "*.app" -type d | head -n 1)
+          cp -R "$APP_PATH" Payload/
           zip -r Unsigned_App.ipa Payload
 
       - name: 上传产物
