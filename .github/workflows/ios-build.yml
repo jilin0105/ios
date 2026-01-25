@@ -1,36 +1,23 @@
-name: 手动触发 iOS 未签名打包
-
+name: Build-iOS
 on:
   workflow_dispatch:
-
 jobs:
-  build_ios:
+  ios-job:
     runs-on: macos-latest
     steps:
-      - name: 检出代码
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: 设置 Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: 初始化环境
+      - name: Install and Build
         run: |
-          # 1. 安装最新版工具
           npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
-          
-          # 2. 核心初始化（注意：这里已经修改为 --web-dir）
-          # 我们直接跳过判断，强制生成配置
           npx cap init MyWebApp com.example.app --web-dir . --confirm
-
-          # 3. 添加 iOS 平台
           npx cap add ios
-          
-          # 4. 同步资源
           npx cap sync ios
-
-      - name: 编译 Xcode 项目
+      - name: Compile
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace \
                      -scheme App \
@@ -39,18 +26,14 @@ jobs:
                      -derivedDataPath build \
                      CODE_SIGNING_ALLOWED=NO \
                      CODE_SIGNING_REQUIRED=NO \
-                     CODE_SIGN_IDENTITY="" \
-                     CODE_SIGN_ENTITLEMENTS=""
-
-      - name: 导出 IPA
+                     CODE_SIGN_IDENTITY=""
+      - name: Package
         run: |
-          mkdir -p output/Payload
-          cp -R build/Build/Products/Debug-iphoneos/App.app output/Payload/
-          cd output
-          zip -r ../Unsigned_App.ipa Payload
-
-      - name: 上传产物
+          mkdir -p Payload
+          cp -R build/Build/Products/Debug-iphoneos/App.app Payload/
+          zip -r Unsigned_App.ipa Payload
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: ios-unsigned-ipa
+          name: my-app
           path: Unsigned_App.ipa
