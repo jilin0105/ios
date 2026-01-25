@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@capacitor/core": "latest",
+    "@capacitor/ios": "latest"
+  }
+}
