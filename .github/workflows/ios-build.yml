@@ -13,28 +13,35 @@ jobs:
         with:
           node-version: 22
 
-      - name: 自动修复目录结构并初始化
+      - name: 自动修复目录并强制初始化
         run: |
-          # 1. 创建符合规范的子目录
+          # 1. 创建符合规范的子目录并搬运源码
           mkdir -p www_dist
-          
-          # 2. 搬运源码：将 HTML 和资源文件夹移动到 www_dist
-          # 使用扩展通配符排除掉配置文件和系统目录，避免循环拷贝
           shopt -s extglob
           cp -R !(www_dist|ios|.github|.git|node_modules|package*|capacitor*) www_dist/ 2>/dev/null || true
           
-          # 3. 安装最新环境
+          # 2. 安装环境
           npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
           
-          # 4. 初始化：指定 web-dir 为刚创建的子目录
-          npx cap init MyWebApp com.example.app --web-dir www_dist
-          
-          # 5. 添加并同步 iOS 平台
+          # 3. 强制初始化并生成 iOS 工程
+          # 使用 --confirm 确保即使有旧配置也会覆盖
+          npx cap init MyWebApp com.example.app --web-dir www_dist --confirm
           npx cap add ios
           npx cap sync ios
+          
+          # 4. 关键：确认 ios 目录是否存在
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            echo "工程文件已就绪"
+          else
+            echo "错误：ios 目录生成失败，尝试重新同步"
+            npx cap ios copy
+          fi
 
-      - name: 编译 Xcode 项目 (跳过签名)
+      - name: 编译 Xcode 项目
         run: |
+          # 增加调试信息：列出目录结构
+          ls -R ios/App/ | grep xcworkspace || echo "找不到 workspace"
+          
           xcodebuild -workspace ios/App/App.xcworkspace \
                      -scheme App \
                      -configuration Debug \
@@ -42,7 +49,8 @@ jobs:
                      -derivedDataPath build \
                      CODE_SIGNING_ALLOWED=NO \
                      CODE_SIGNING_REQUIRED=NO \
-                     CODE_SIGN_IDENTITY=""
+                     CODE_SIGN_IDENTITY="" \
+                     CODE_SIGN_ENTITLEMENTS=""
 
       - name: 制作 IPA
         run: |
