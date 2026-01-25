@@ -13,27 +13,27 @@ jobs:
         with:
           node-version: 22
 
-      - name: 自动整理源码并初始化
+      - name: 自动修复目录结构并初始化
         run: |
-          # 1. 创建符合规范的临时 webDir 文件夹 (www)
-          mkdir -p www
+          # 1. 创建符合规范的子目录
+          mkdir -p www_dist
           
-          # 2. 将除了系统配置外的所有 HTML/资源 移动到 www 目录
-          # 这样能确保 index.html 及其对应的 _files 文件夹路径保持一致
+          # 2. 搬运网页源码（HTML和文件夹）到子目录，并避开配置文件
+          # 使用扩展通配符排除掉不需要打包进 App 的项目配置
           shopt -s extglob
-          cp -R !(www|ios|.github|.git|node_modules|package*|capacitor*) www/ 2>/dev/null || true
+          cp -R !(www_dist|ios|.github|.git|node_modules|package*|capacitor*) www_dist/ 2>/dev/null || true
           
-          # 3. 安装工具
+          # 3. 安装最新环境
           npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
           
-          # 4. 初始化 (web-dir 指向刚才创建的 www)
-          npx cap init MyWebApp com.example.app --web-dir www
+          # 4. 初始化 (web-dir 指向 www_dist 避开权限报错)
+          npx cap init MyWebApp com.example.app --web-dir www_dist
           
           # 5. 添加并同步 iOS 平台
           npx cap add ios
           npx cap sync ios
 
-      - name: 编译 Xcode 项目 (耗时较长)
+      - name: 编译 Xcode 项目 (跳过签名)
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace \
                      -scheme App \
@@ -42,16 +42,17 @@ jobs:
                      -derivedDataPath build \
                      CODE_SIGNING_ALLOWED=NO \
                      CODE_SIGNING_REQUIRED=NO \
-                     CODE_SIGN_IDENTITY=""
+                     CODE_SIGN_IDENTITY="" \
+                     CODE_SIGN_ENTITLEMENTS=""
 
-      - name: 封装 IPA
+      - name: 制作 IPA
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Debug-iphoneos/App.app Payload/
           zip -r Unsigned_App.ipa Payload
 
-      - name: 上传产物
+      - name: 上传 IPA 产物
         uses: actions/upload-artifact@v4
         with:
-          name: ios-unsigned-app
+          name: ios-unsigned-ipa
           path: Unsigned_App.ipa
