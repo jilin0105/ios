@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 隐藏地址栏 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="full-screen" content="yes">
+    <meta name="screen-orientation" content="portrait">
+    <title>全部账单</title>
+    <link rel="stylesheet" href="./ETCAllBills_files/all.min.css">
+    <script src="./ETCAllBills_files/html2canvas.min.js"></script>
+    <style>
+       @font-face {
+    font-family: 'MeiQingFont';
+    src: url('../zzt/meiqczt.ttf') format('truetype');
+    }
+    
+       @font-face {
+    font-family: 'DCloudFont';
+    src: url('../zzt/dcloud_iconfont.ttf') format('truetype');
+    }
+    
+    .footer-service {
+    width: 100%;
+    text-align: center;
+    padding: 25px 20px;
+    background: #f0f0f0;
+    color: #999;
+    font-size: 14px;
+    }
+    .detail-value,
+.barcode-number {
+    font-family: 'DCloudFont', sans-serif;
+   }
+        *{
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.merchant-name,
+.amount-value {
+    font-family: 'MeiQingFont', sans-serif;
+}
+        body {
+            background: #ffffff;
+            color: #333;
+            line-height: 1.6;
+            padding: 0;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .floating-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 7px;
+            background: #ffffff;
+            z-index: 1000;
+            border-bottom: 0.05px solid #f7f7f7;
+        }
+        
+        .back-btn {
+            color: #000;
+            font-size: 20px;
+            text-decoration: none;
+            font-weight: normal;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .wechat-title {
+            color: #000;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        .content-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            padding-top: 60px;
+        }
+        
+        .preview-container {
+            width: 100%;
+            max-width: 100%;
+            background: white;
+            overflow: hidden;
+        }
+        
+        .preview-content {
+            padding: 20px;
+            padding-bottom: 0;
+        }
+    
+        .preview-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #f0f0f0;
+            margin: 0 auto 15px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 12px;
+        }
+        
+        .preview-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .merchant-name {
+            font-size: 15px;
+            font-weight: 500;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        
+        .preview-amount {
+            text-align: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eaeaea;
+        }
+		.detail-section:first-of-type {
+    margin-bottom: 0px !important;
+    padding-bottom: 0px !important;
+}
+        
+        .amount-value {
+            font-size: 26px;
+            font-weight: 500;
+            color: #000;
+            margin: 10px 0;
+        }
+        
+        .detail-section {
+            margin-bottom: 5px;
+        }
+
+        .detail-item {
+            display: flex;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        
+        .detail-item:nth-child(3) {
+           margin-top: 1px;
+           margin-bottom: 8px;
+         }
+        
+        .detail-label {
+            color: #888;
+            width: 80px;
+            flex-shrink: 0;
+        }
+        
+        .detail-value {
+            color: #000;
+            flex: 1;
+        }
+        .detail-value.multiline {
+    display: flex;
+    flex-direction: column;
+}
+        #previewClearingService {
+    color: #8c8c8c !important;
+}
+
+.detail-value.multiline {
+    display: flex;
+    flex-direction: column;
+}
+        .detail-value.multiline {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .detail-value .line {
+            margin-bottom: 2px;
+        }
+        
+        .barcode-section {
+            text-align: center;
+            margin-top: 8px;
+            padding-top: 8px;
+        }
+        
+        .barcode-img {
+            width: 100%;
+            max-width: 250px;
+            height: auto;
+            margin: 3px auto;
+            display: block;
+        }
+        
+        .barcode-number {
+            font-size: 13px;
+            color: #000;
+            margin-top: 0.5px;
+            letter-spacing: 0.5px;
+            margin-bottom: 15px;
+        }
+        
+        .s-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            margin-right: 6px;
+            background-image: url('./igs/images_bottomminiappicon.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            flex-shrink: 0;
+        }
+        
+        .arrow-icon {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background-image: url('./igs/_alistarrow.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            margin-left: 8px;
+        }
+        
+		.mini-program-top-divider {
+    height: 8px;
+    background: #f0f0f0;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+		
+        .service-section {
+            margin-top: 0;
+            background: white;
+            padding: 0;
+        }
+        
+        .service-title {
+            font-size: 14px;
+            font-weight: 500;
+            padding: 15px 20px 10px;
+            color: #000;
+        }
+        
+        .service-divider {
+            height: 1px;
+            background: #eaeaea;
+            margin: 0 20px;
+        }
+        
+        .service-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            font-size: 13px;
+        }
+        
+        .service-icon {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            flex-shrink: 0;
+        }
+        
+        .service-text {
+            flex: 1;
+            color: #5B6B8D;
+        }
+        
+        .service-row {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            font-size: 13px;
+        }
+        
+        .service-item-wrapper {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+		
+        .footer-service {
+            width: 100%;
+            margin-left: calc(-50vw + 50%);
+            text-align: center;
+            padding: 30px 40px;
+            background: #f2f3f4;
+            color: #999;
+            font-size: 10px;
+        }
+        
+        @media (min-width: 415px) {
+            .content-wrapper {
+                max-width: 414px;
+                margin: 0 auto;
+                margin-top: 60px;
+            }
+            
+            .floating-header {
+                max-width: 414px;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+            
+            .preview-container {
+                border-radius: 12px;
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            }
+            
+            .service-section {
+                border-radius: 0 0 12px 12px;
+            }
+            
+            .footer-service {
+                border-radius: 0 0 12px 12px;
+            }
+        }
+    </style>
+<style type="text/css">.wps_ai_link[data-v-5122f198]{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,PingFang SC,Noto Sans,Noto Sans CJK SC,Microsoft YaHei,微软雅黑,sans-serif;padding:0;min-width:unset;min-height:unset;position:fixed;left:-100px;top:-100px;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;width:0;height:26px;border:1px solid #dae4e0;background:#fff;overflow:hidden;margin-left:12px;transition:translateX(100%) .5s ease;z-index:2147483647}.wps_ai_link .wps_ai_link_title[data-v-5122f198]{margin-left:4px;color:#5f6368;text-align:center;font-size:14px;font-style:normal;font-weight:400;line-height:16px}.wps_ai_link[data-v-5122f198]:hover{background:#f0f0f0}.wps_ai_link[data-v-5122f198]:active{background:#dadada}.dark_skin[data-v-5122f198]{border:1px solid hsla(0,0%,100%,.5);background:#3a3b3e}.dark_skin .wps_ai_link_title[data-v-5122f198]{color:#fff}.dark_skin[data-v-5122f198]:hover{background:#2d2e31}.dark_skin[data-v-5122f198]:active{background:#353639}</style><style type="text/css"></style><style type="text/css">pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5px}
+/*!
+  Theme: GitHub
+  Description: Light theme as seen on github.com
+  Author: github.com
+  Maintainer: @Hirse
+  Updated: 2021-05-15
+
+  Outdated base version: https://github.com/primer/github-syntax-light
+  Current colors taken from GitHub's CSS
+*/.hljs{color:#24292e;background:#fff}.hljs-doctag,.hljs-keyword,.hljs-meta .hljs-keyword,.hljs-template-tag,.hljs-template-variable,.hljs-type,.hljs-variable.language_{color:#d73a49}.hljs-title,.hljs-title.class_,.hljs-title.class_.inherited__,.hljs-title.function_{color:#6f42c1}.hljs-attr,.hljs-attribute,.hljs-literal,.hljs-meta,.hljs-number,.hljs-operator,.hljs-selector-attr,.hljs-selector-class,.hljs-selector-id,.hljs-variable{color:#005cc5}.hljs-meta .hljs-string,.hljs-regexp,.hljs-string{color:#032f62}.hljs-built_in,.hljs-symbol{color:#e36209}.hljs-code,.hljs-comment,.hljs-formula{color:#6a737d}.hljs-name,.hljs-quote,.hljs-selector-pseudo,.hljs-selector-tag{color:#22863a}.hljs-subst{color:#24292e}.hljs-section{color:#005cc5;font-weight:700}.hljs-bullet{color:#735c0f}.hljs-emphasis{color:#24292e;font-style:italic}.hljs-strong{color:#24292e;font-weight:700}.hljs-addition{color:#22863a;background-color:#f0fff4}.hljs-deletion{color:#b31d28;background-color:#ffeef0}</style><style type="text/css">.hljs-ln{border-collapse:collapse}.hljs-ln-n:before{content:attr(data-line-number)}</style><style id="wpstranslate-translation-styles">
+      wpstranslate-translation.wpstranslate-translation-inline {
+        margin: 0 0 0 4px;
+      }
+      wpstranslate-translation.wpstranslate-translation-block {
+        display: block;
+        margin: 8px 0;
+      }
+      wpstranslate-translation.wpstranslate-translation-block + br {
+        display: none;
+      }
+      wpstranslate-translation wpstranslate-tanslation-loading {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        box-sizing: border-box;
+        border: 2px solid #ccc;
+        border-top: 2px solid transparent;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        vertical-align: middle;
+      }
+      wpstranslate-translation.wpstranslate-translation-block wpstranslate-tanslation-text {
+        display: inline-block;
+      }
+      wpstranslate-translation wpstranslate-tanslation-text {}
+      wpstranslate-translation wpstranslate-tanslation-text.wpstranslate-translation-replace {
+        display: initial;
+      }
+      wpstranslate-translation wpstranslate-tanslation-text.wpstranslate-translation-theme-default {}
+      wpstranslate-translation wpstranslate-tanslation-text.wpstranslate-translation-theme-weakness {
+        opacity: .6;
+      }
+      wpstranslate-translation wpstranslate-tanslation-text.wpstranslate-translation-theme-primary,
+      wpstranslate-translation wpstranslate-tanslation-text.wpstranslate-translation-theme-primary * {
+        color: #007bff;
+      }
+      wpstranslate-translation wpstranslate-tanslation-text.wpstranslate-translation-theme-highlight {
+        background-color: #117efe0f;
+        padding: 0 5px;
+      }
+      wpstranslate-translation.wpstranslate-translation-block wpstranslate-tanslation-text.wpstranslate-translation-theme-highlight {
+        padding: 12px;
+      }
+      wpstranslate-translation wpstranslate-tanslation-text.wpstranslate-translation-theme-underline {
+        display: inline;
+        border-bottom: 1px dotted;
+      }
+      wpstranslate-translation wpstranslate-tanslation-error {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        vertical-align: middle;
+        background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAUpJREFUOE+lkzFLA1EQhGdCigSxFCy0EDsFQSGgwU6ws7DQLk309uUHmEIQoiAWRrB9t4mN+APsbLWxENQiGLSzsPAX2HkrCRpiPEmOvHr2Y2dnHjHkY9x8oVAYyWQyMwBmSY6RfCLZ9N6/9ur/AIIgWCdZBfBpZvck3wEsAlgys5NarVbuhvwCiMgVgGWS5TAMfbfQObcC4AhAg+SlmeXCMKx0AM65HTM7BJBX1Yc4a8VicTSdTp8BWCN53AG0PGez2WcAF6q6+99dRaQCYBvABIADVd1vbxAEQY7kHYA5VW30C0ZEpqMomqzX69dtgHNuy8z2VHWq33BsCkMDkloolUrzURS9qOpH28KgR2xpRWQDwHkqlcp77x8TxfgNuAVw85PWwEUSkVUzq5Jsrb75c8wkVV4AcNrbk0E+0zjJNzNrxjU0FpCkC1+cAZgR0ELvzwAAAABJRU5ErkJggg==');
+        background-repeat: no-repeat;
+        background-size: 100%;
+        background-position: center;
+        cursor: pointer;
+        opacity: .7;
+      }
+      wpstranslate-translation wpstranslate-tanslation-error:hover {
+        opacity: 1;
+      }
+      .wpstranslate-translation-clear-line-clamp {
+        -webkit-line-clamp: none !important;
+      }
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      
+    </style></head>
+<body>
+    <!-- 悬浮固定头部 -->
+    <div class="floating-header">
+        <a href="javascript:history.back()" class="back-btn">×</a>
+    </div>
+    
+    <!-- 可滚动内容区域 -->
+    <div class="content-wrapper">
+        <div class="preview-container" id="previewContainer">
+            <div class="preview-content">
+                <div class="preview-avatar" id="previewAvatar"><img src="./ETCAllBills_files/sichuan.jpg" alt="头像" data-extentions-extra-ocr-id="3c1bd1ba3a7142dbdaa15808fd29e314"></div>
+                
+                <div class="merchant-name" id="previewMerchantName">广东联合电子服务股份有限公司</div>
+                
+                <div class="preview-amount">
+                    <div class="amount-value" id="previewAmount">-0.00</div>
+                </div>
+                
+                <div class="detail-section">
+                    <div class="detail-item">
+                        <span class="detail-label">当前状态</span>
+                        <span class="detail-value" id="previewPaymentStatus">支付成功</span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">支付时间</span>
+                        <span class="detail-value" id="previewPaymentTime">2024年10月16日 17:40:07</span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">商品</span>
+                        <span class="detail-value multiline" id="previewProductInfo"><span class="line">通行费</span></span>
+                    </div>
+                </div>
+                
+                <div class="detail-section">
+                    <div class="detail-item">
+                        <span class="detail-label">商户全称</span>
+                        <span class="detail-value" id="previewMerchantFullName"><span class="line">深圳高速公路集团股份有限公司</span></span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">收单机构</span>
+                        <span class="detail-value multiline" id="previewAcquirer"><span class="line">财付通支付科技有限公司</span></span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label"></span>
+                        <span class="detail-value multiline" id="previewClearingService"><span class="line">由网联清算有限公司提供收款清算服务</span></span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">支付方式</span>
+                        <span class="detail-value" id="previewPaymentMethod">零钱通</span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">交易单号</span>
+                        <span class="detail-value" id="previewTradeNumber">4200002346202410162858854698</span>
+                    </div>
+                    
+                    <div class="detail-item">
+                        <span class="detail-label">商户单号</span>
+                        <span class="detail-value" id="previewMerchantCode">可在支持的商户扫码退款</span>
+                    </div>
+                </div>
+                
+                <div class="barcode-section">
+                    <img src="./ETCAllBills_files/barcode.png" alt="条码" class="barcode-img" id="barcodeImg" data-extentions-extra-ocr-id="4c923b050afae1d151a36eacf97fada0">
+                    <div class="barcode-number" id="previewBarcodeNumber">002224101617400596894765</div>
+                </div>
+            </div>
+
+            <!-- 账单服务容器 -->
+            <div class="service-section">
+                <!-- 顶部粗分割线 -->
+                <div class="mini-program-top-divider"></div>
+                
+                <div class="service-title">账单服务</div>
+                
+                <!-- 第一条细分割线 -->
+                <div class="service-divider"></div>
+                
+                <!-- 第一行服务项 -->
+                <div class="service-row">
+                    <div class="service-item-wrapper">
+                        <span class="service-icon" style="background-image: url(&#39;./igs/whimages_transnewmoreicon1.png&#39;)"></span>
+                        <span class="service-text">对订单有疑惑</span>
+                    </div>
+                    <div class="service-item-wrapper">
+                        <span class="service-icon" style="background-image: url(&#39;./igs/gicon2.png&#39;)"></span>
+                        <span class="service-text">发起群收款</span>
+                    </div>
+                </div>
+                
+                <!-- 第二行服务项 -->
+                <div class="service-item">
+                    <span class="service-icon" style="background-image: url(&#39;./igs/lbtransnewmoreicon4.png&#39;)"></span>
+                    <span class="service-text">在此商户的交易</span>
+                </div>
+            </div>
+        
+        <!-- 底部服务声明 -->
+        <div class="footer-service">本服务由财付通提供</div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取DOM元素
+            const previewMerchantName = document.getElementById('previewMerchantName');
+            const previewAmount = document.getElementById('previewAmount');
+            const previewPaymentStatus = document.getElementById('previewPaymentStatus');
+            const previewPaymentTime = document.getElementById('previewPaymentTime');
+            const previewProductInfo = document.getElementById('previewProductInfo');
+            const previewPaymentMethod = document.getElementById('previewPaymentMethod');
+            const previewTradeNumber = document.getElementById('previewTradeNumber');
+            const previewMerchantFullName = document.getElementById('previewMerchantFullName');
+            const previewAcquirer = document.getElementById('previewAcquirer');
+            const previewClearingService = document.getElementById('previewClearingService');
+            const previewMerchantCode = document.getElementById('previewMerchantCode');
+            const previewBarcodeNumber = document.getElementById('previewBarcodeNumber');
+            const previewAvatar = document.getElementById('previewAvatar');
+            
+            // 加载设置
+function loadSettings() {
+    const settings = JSON.parse(localStorage.getItem('billSettings') || '{}');
+    
+    // 先定义 breakPos
+    const breakPos = settings.breakPositions || {};
+    
+    // 文本换行函数
+    function formatTextWithBreak(text, breakPosition) {
+        if (!text) return '';
+        if (text.length <= breakPosition) {
+            return `<span class="line">${text}</span>`;
+        }
+        const firstLine = text.substring(0, breakPosition);
+        const secondLine = text.substring(breakPosition);
+        return `<span class="line">${firstLine}</span><span class="line">${secondLine}</span>`;
+    }
+    
+    // 更新预览
+    previewMerchantName.textContent = settings.merchantName || '广东联合电子服务股份有限公司';
+    previewAmount.textContent = '-' + (parseFloat(settings.transferAmount || 0).toFixed(2));
+    previewPaymentStatus.textContent = settings.paymentStatus || '支付成功';
+    previewPaymentTime.textContent = settings.paymentTime || '2024年10月16日 17:40:07';
+    
+    // 更新商户全称 - 使用换行函数
+    const merchantFullNameValue = settings.merchantFullName || settings.merchantName || '深圳高速公路集团股份有限公司';
+    previewMerchantFullName.innerHTML = formatTextWithBreak(merchantFullNameValue, breakPos.merchant || 20);
+    
+// 更新商品信息
+const productName = settings.productName || '通行费';
+const productCodeValue = settings.productCode || '';
+
+let productText = productName;
+if (settings.showProductCode && productCodeValue) {
+    productText += productCodeValue; // 需要显示商品代码时拼接
+}
+
+previewProductInfo.innerHTML = formatTextWithBreak(productText, breakPos.product || 25);
+    
+    // 更新收单机构 - 使用新的换行逻辑
+    const acquirerValue = settings.acquirer || '财付通支付科技有限公司';
+    previewAcquirer.innerHTML = formatTextWithBreak(acquirerValue, breakPos.acquirer || 18);
+    
+    // 更新清算服务 - 使用新的换行逻辑
+    const clearingValue = settings.clearingService || '由网联清算有限公司提供收款清算服务';
+    previewClearingService.innerHTML = formatTextWithBreak(clearingValue, breakPos.clearing || 20);
+    
+    previewPaymentMethod.textContent = settings.paymentMethod || '零钱通';
+    previewTradeNumber.textContent = settings.tradeNumber || '4200002346202410162858854698';
+    previewMerchantCode.textContent = '可在支持的商户扫码退款';
+    previewBarcodeNumber.textContent = settings.barcodeNumber || '002224101617400596894765';
+    
+    // 更新头像
+    const avatarPath = settings.avatar || './ETCAllBills_files/sichuan.jpg';
+    previewAvatar.innerHTML = `<img src="${avatarPath}" alt="头像">`;
+}
+            
+            // 按长度分割文本
+            function splitTextByLength(text, maxLength) {
+                const lines = [];
+                let currentLine = '';
+                
+                for (let i = 0; i < text.length; i++) {
+                    currentLine += text[i];
+                    
+                    if (currentLine.length >= maxLength || i === text.length - 1) {
+                        lines.push(currentLine);
+                        currentLine = '';
+                    }
+                }
+                
+                return lines;
+            }
+            
+            // 初始化加载设置
+            loadSettings();
+        });
+    </script>
+
+</body></html>
