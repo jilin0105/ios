@@ -9,24 +9,31 @@ jobs:
         uses: actions/checkout@v4
 
       - name: 设置 Node.js
-        # 保持 Node 22 以适配 Capacitor 8.0
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: 环境初始化
+      - name: 自动整理源码并初始化
         run: |
-          # 1. 安装工具
+          # 1. 创建符合规范的临时 webDir 文件夹 (www)
+          mkdir -p www
+          
+          # 2. 将除了系统配置外的所有 HTML/资源 移动到 www 目录
+          # 这样能确保 index.html 及其对应的 _files 文件夹路径保持一致
+          shopt -s extglob
+          cp -R !(www|ios|.github|.git|node_modules|package*|capacitor*) www/ 2>/dev/null || true
+          
+          # 3. 安装工具
           npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
           
-          # 2. 初始化 (删除了报错的 --confirm 参数)
-          npx cap init MyWebApp com.example.app --web-dir .
+          # 4. 初始化 (web-dir 指向刚才创建的 www)
+          npx cap init MyWebApp com.example.app --web-dir www
           
-          # 3. 添加并同步 iOS 平台
+          # 5. 添加并同步 iOS 平台
           npx cap add ios
           npx cap sync ios
 
-      - name: 编译 Xcode 项目
+      - name: 编译 Xcode 项目 (耗时较长)
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace \
                      -scheme App \
