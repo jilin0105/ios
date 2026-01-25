@@ -1,0 +1,49 @@
+name: 手动触发 iOS 未签名打包
+
+on:
+  workflow_dispatch: # 允许你在手机网页端点击运行
+
+jobs:
+  build_ios:
+    runs-on: macos-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js 环境
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 核心环境初始化
+        # 即使你仓库没传 ios 文件夹，这一步也会在云端强制生成
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init MyWebApp com.example.app --webDir .
+          npx cap add ios
+
+      - name: 编译 iOS 产物 (跳过签名)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace \
+                     -scheme App \
+                     -configuration Debug \
+                     -sdk iphoneos \
+                     -derivedDataPath build \
+                     CODE_SIGNING_ALLOWED=NO \
+                     CODE_SIGNING_REQUIRED=NO \
+                     CODE_SIGN_IDENTITY="" \
+                     CODE_SIGN_ENTITLEMENTS="" \
+                     GCC_GENERATE_DEBUGGING_SYMBOLS=NO
+
+      - name: 制作 IPA 安装包结构
+        run: |
+          mkdir -p output/Payload
+          cp -R build/Build/Products/Debug-iphoneos/App.app output/Payload/
+          cd output
+          zip -r ../Unsigned_App.ipa Payload
+
+      - name: 上传结果
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: Unsigned_App.ipa
