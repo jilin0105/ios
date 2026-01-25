@@ -1,7 +1,7 @@
 name: 手动触发 iOS 未签名打包
 
 on:
-  workflow_dispatch: # 允许你在手机网页端点击运行
+  workflow_dispatch:
 
 jobs:
   build_ios:
@@ -16,11 +16,19 @@ jobs:
           node-version: 20
 
       - name: 核心环境初始化
-        # 即使你仓库没传 ios 文件夹，这一步也会在云端强制生成
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/ios
-          npx cap init MyWebApp com.example.app --webDir .
+          # 1. 安装最新版工具
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest
+          
+          # 2. 检查项目是否已经有 capacitor.config.json，如果没有则创建
+          # 注意：这里改用了正确的 --web-dir 参数
+          if [ ! -f "capacitor.config.json" ]; then
+            npx cap init MyWebApp com.example.app --web-dir .
+          fi
+
+          # 3. 添加 iOS 平台并同步
           npx cap add ios
+          npx cap sync ios
 
       - name: 编译 iOS 产物 (跳过签名)
         run: |
@@ -38,8 +46,10 @@ jobs:
       - name: 制作 IPA 安装包结构
         run: |
           mkdir -p output/Payload
+          # 将编译好的 .app 复制进 Payload
           cp -R build/Build/Products/Debug-iphoneos/App.app output/Payload/
           cd output
+          # 压缩并命名为 .ipa
           zip -r ../Unsigned_App.ipa Payload
 
       - name: 上传结果
