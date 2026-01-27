@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>支付宝付款账单详情生成器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入分离出的时间选择器样式 -->
+    <link rel="stylesheet" href="timePicker.css"> 
+    <script src="./zfbPayBillDetailGenerator_files/ZFBregions.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 15px; /* 缩小边距适配小屏 */
+            min-height: 100vh;
+        }
+        
+        .container {
+            width: 100%; /* 改为百分比自适应 */
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .settings-panel {
+            padding: 20px; /* 缩小内边距 */
+        }
+        
+        .section-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eaeaea;
+            color: #1677FF;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+            font-size: 14px;
+        }
+        
+        /* 关键修复：iOS 字体必须 16px 以上，否则点击输入框页面会强制放大 */
+        input[type="text"]:not(#timePart), input[type="date"], select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px; 
+            transition: all 0.3s;
+            -webkit-appearance: none; /* 移除 iOS 默认内阴影 */
+        }
+        
+        input:focus, select:focus {
+            border-color: #1677FF;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+        }
+        
+        .btn {
+            display: inline-block;
+            background: #1677FF;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            width: 100%;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+        
+        .fixed-info {
+            background: #f8f9fa;
+            padding: 12px 15px;
+            border-radius: 6px;
+            border: 1px solid #e9ecef;
+            margin-bottom: 15px;
+            font-size: 15px;
+            color: #495057;
+        }
+        
+        .datetime-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .datetime-group input {
+            flex: 1;
+        }
+
+        .datetime-group input[type="text"]#timePart {
+            cursor: pointer;
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            background-color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="settings-panel">
+            <div class="form-group">
+                <h3 class="section-title"><i class="fas fa-cog"></i> 参数设置</h3>
+                
+                <label for="merchantName">商户名称</label>
+                <input type="text" id="merchantName" placeholder="请输入商户名称">
+                
+                <label for="merchantFullName">商户全称</label>
+                <input type="text" id="merchantFullName" placeholder="请输入商户全称">
+                
+                <label for="transferAmount">支付金额 (元)</label>
+                <input type="text" id="transferAmount" placeholder="请输入金额" value="" inputmode="decimal">
+                
+                <div class="fixed-info">
+                    <strong>当前状态：</strong>交易成功
+                </div>
+                
+                <label for="paymentTime">支付时间</label>
+                <div class="datetime-group">
+                    <input type="date" id="datePart">
+                    <input type="text" id="timePart" placeholder="HH:MM:SS" readonly>
+                </div>
+                
+                <label for="productName">商品名称</label>
+                <input type="text" id="productName">
+                
+                <label for="paymentMethod">支付方式</label>
+                <input type="text" id="paymentMethod">
+                
+                <label for="acquirer">收单机构</label>
+                <input type="text" id="acquirer" placeholder="请输入收单机构">
+                
+                <label for="clearingService">收款清算服务</label>
+                <input type="text" id="clearingService" placeholder="请输入收款清算服务">
+            </div>
+            
+            <button class="btn" id="previewBtn">
+                <i class="fas fa-eye"></i> 立即生成
+            </button>
+
+            <button class="btn" onclick="backToApp()" 
+                    style="background: #6c757d; margin-top: 10px; width: 100%;">
+                <i class="fas fa-arrow-left"></i> 返回上一页
+            </button>
+        </div>
+    </div>
+
+    <!-- Time Picker Modal -->
+    <div id="timePickerModal" class="time-picker-modal" style="display: none;">
+        <div class="time-picker-content">
+            <div class="time-picker-header">设置时间</div>
+            <div class="time-picker-body">
+                <div class="time-picker-columns">
+                    <div class="time-picker-column" id="hourColumn"></div>
+                    <span class="colon">:</span>
+                    <div class="time-picker-column" id="minuteColumn"></div>
+                    <span class="colon">:</span>
+                    <div class="time-picker-column" id="secondColumn"></div>
+                </div>
+                <div class="time-picker-selection-lines"></div>
+            </div>
+            <div class="time-picker-footer">
+                <button id="timePickerClear" class="btn-text">清除</button>
+                <button id="timePickerCancel" class="btn-text">取消</button>
+                <button id="timePickerSet" class="btn-text btn-primary">设置</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="timePicker.js"></script>
+    <script>
+    function backToApp() {
+        window.history.back();
+    }
+
+    let generatedTradeNumber = '';
+    let generatedBarcodeNumber = '';
+    const staticMerchantRefundText = '可在支持的商户扫码退款';
+
+    // 核心修复：兼容 iOS 的日期获取
+    function getSelectedDateTime() {
+        const date = document.getElementById('datePart').value;
+        const time = document.getElementById('timePart').value;
+        
+        if (date && time) {
+            // 关键修复：将日期字符串中的 - 替换为 / 以兼容苹果系统
+            return new Date(`${date} ${time}`.replace(/-/g, '/'));
+        }
+        return new Date();
+    }
+
+    function generateRandomNumbers(length) {
+        let result = '';
+        for (let i = 0; i < length; i++) {
+            result += Math.floor(Math.random() * 10);
+        }
+        return result;
+    }
+
+    function generateTradeNumberFunc() {
+        const dateObj = getSelectedDateTime();
+        const year = dateObj.getFullYear();
+        const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const day = String(dateObj.getDate()).padStart(2, '0');
+        const hours = String(dateObj.getHours()).padStart(2, '0');
+        const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+        const seconds = String(dateObj.getSeconds()).padStart(2, '0');
+        
+        const dateTimePart = `${year}${month}${day}${hours}${minutes}${seconds}`;
+        const randomFour1 = generateRandomNumbers(4);
+        const randomFour2 = generateRandomNumbers(4);
+        
+        generatedTradeNumber = `420000${randomFour1}${dateTimePart}${randomFour2}`;
+    }
+
+    function generateBarcodeNumberFunc() {
+        generatedBarcodeNumber = "0021******点击查看订单号";
+    }
+
+    // 完整保留商品代码生成逻辑
+    function generateProductCode() {
+        if (typeof getCurrentZFBConfig === 'undefined') {
+            console.warn('ZFBregions.js 未定义');
+            return '';
+        }
+
+        const config = getCurrentZFBConfig();
+        const dateObj = getSelectedDateTime();
+        
+        switch(config.productCodeAlgorithm) {
+            case 'date_random':
+                const year1 = String(dateObj.getFullYear()).slice(-2);
+                const month1 = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const day1 = String(dateObj.getDate()).padStart(2, '0');
+                const hours1 = String(dateObj.getHours()).padStart(2, '0');
+                const minutes1 = String(dateObj.getMinutes()).padStart(2, '0');
+                const seconds1 = String(dateObj.getSeconds()).padStart(2, '0');
+                const dateTimePart1 = `${year1}${month1}${day1}${hours1}${minutes1}${seconds1}`;
+                const randomPart1 = Math.random().toString().substring(2, 9).padEnd(7, '0');
+                return `${config.productCodePrefix}${dateTimePart1}${randomPart1})`;
+                            
+            case 'datetime_random':
+                const year2 = String(dateObj.getFullYear()).slice(-2);
+                const month2 = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const day2 = String(dateObj.getDate()).padStart(2, '0');
+                const hours2 = String(dateObj.getHours()).padStart(2, '0');
+                const minutes2 = String(dateObj.getMinutes()).padStart(2, '0');
+                const seconds2 = String(dateObj.getSeconds()).padStart(2, '0');
+                const dateTimePart = `${year2}${month2}${day2}${hours2}${minutes2}${seconds2}`;
+                const randomPart2 = Math.random().toString().substring(2, 14).padEnd(12, '0');
+                return `${config.productCodePrefix}${randomPart2}${dateTimePart}`;
+                
+            case 'empty':
+                return '';
+            default:
+                return '';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeApp();
+
+        function initializeApp() {
+            const merchantName = document.getElementById('merchantName');
+            const merchantFullName = document.getElementById('merchantFullName');
+            const transferAmount = document.getElementById('transferAmount');
+            const datePart = document.getElementById('datePart');
+            const timePart = document.getElementById('timePart');
+            const productName = document.getElementById('productName');
+            const paymentMethod = document.getElementById('paymentMethod');
+            const acquirer = document.getElementById('acquirer');
+            const clearingService = document.getElementById('clearingService');
+            const previewBtn = document.getElementById('previewBtn');
+            
+            if (typeof initZFBConfig !== 'undefined') {
+                initZFBConfig();
+            }
+            
+            function setDefaultDateTime() {
+                const now = new Date();
+                datePart.value = now.toISOString().split('T')[0];
+                timePart.value = now.toTimeString().split(' ')[0];
+            }
+
+            TimePicker.init(timePart);
+            
+            // 核心修复：格式化函数也需要兼容 iOS
+            function formatDateTime(dateTimeStr) {
+                try {
+                    // 兼容转换
+                    const date = new Date(String(dateTimeStr).replace(/-/g, '/'));
+                    if (isNaN(date.getTime())) {
+                        const now = new Date();
+                        return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${now.toTimeString().split(' ')[0]}`;
+                    }
+                    const year = date.getFullYear();
+                    const month = String(date.getMonth() + 1).padStart(2, '0');
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const hours = String(date.getHours()).padStart(2, '0');
+                    const minutes = String(date.getMinutes()).padStart(2, '0');
+                    const seconds = String(date.getSeconds()).padStart(2, '0');
+                    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+                } catch (e) {
+                    return "";
+                }
+            }
+            
+            previewBtn.addEventListener('click', function() {
+                const config = typeof getCurrentZFBConfig !== 'undefined' ? getCurrentZFBConfig() : {};
+                
+                if (!transferAmount.value) {
+                    transferAmount.style.borderColor = '#ff4d4f';
+                    transferAmount.focus();
+                    setTimeout(() => { transferAmount.style.borderColor = ''; }, 2000);
+                    return;
+                }
+                
+                const productCode = generateProductCode();
+                const dateTimeStr = getSelectedDateTime();
+                const formattedTime = formatDateTime(dateTimeStr);
+
+                generateTradeNumberFunc();
+                generateBarcodeNumberFunc();
+                
+                const settings = {
+                    merchantName: merchantName.value,
+                    merchantFullName: merchantFullName.value,
+                    transferAmount: transferAmount.value,
+                    paymentStatus: '交易成功',
+                    paymentTime: formattedTime,
+                    productName: productName.value,
+                    productCode: productCode,
+                    paymentMethod: paymentMethod.value,
+                    tradeNumber: generatedTradeNumber,
+                    acquirer: acquirer.value,
+                    clearingService: clearingService.value,
+                    barcodeNumber: generatedBarcodeNumber,
+                    merchantRefundText: staticMerchantRefundText,
+                    avatar: config.avatar || 'igs/zfb.png',
+                    breakPositions: config.breakPositions,
+                    showProductCode: config.showProductCode
+                };
+                
+                localStorage.setItem('billSettings', JSON.stringify(settings));
+                window.location.href = 'zfbAllBills.html';
+            });
+            
+            transferAmount.addEventListener('input', function() {
+                this.value = this.value.replace(/[^\d.]/g, '');
+                if ((this.value.match(/\./g) || []).length > 1) {
+                    this.value = this.value.slice(0, -1);
+                }
+            });
+            
+            setDefaultDateTime();
+            generateTradeNumberFunc();
+            generateBarcodeNumberFunc();
+        }
+    });
+    </script>
+</body>
+</html>
