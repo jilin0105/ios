@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 关键：适配苹果刘海屏 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>账单详情</title>
+    <script src="wxPayBillDetailGenerator_files/regions.js"></script>
+    <style>
+        /* 引入字体 */
+        @font-face { font-family: 'MeiQingFont'; src: url('zzt/meiqczt.ttf') format('truetype'); }
+        @font-face { font-family: 'DCloudFont'; src: url('zzt/dcloud_iconfont.ttf') format('truetype'); }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background: #ffffff; 
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+            overflow-x: hidden;
+            width: 100%;
+        }
+
+        /* 顶部导航栏适配 */
+        .header {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: #ffffff;
+            z-index: 1000;
+            height: calc(44px + env(safe-area-inset-top));
+            padding-top: env(safe-area-inset-top);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-left: 16px;
+            padding-right: 16px;
+            border-bottom: 0.5px solid #f2f2f2;
+        }
+
+        .header .close-btn {
+            font-size: 24px;
+            color: #999;
+            text-decoration: none;
+            font-weight: 300;
+        }
+
+        .header .all-bills {
+            font-size: 16px;
+            color: #000000; /* 关键修复：改为黑色 */
+            text-decoration: none;
+        }
+
+        /* 主体内容区域 */
+        .content {
+            padding-top: calc(54px + env(safe-area-inset-top));
+            padding-bottom: 30px;
+        }
+
+        /* 商户信息头部 */
+        .merchant-header {
+            text-align: center;
+            padding: 20px 0 10px;
+        }
+
+        .merchant-logo {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 10px;
+            display: block;
+        }
+
+        .merchant-name {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-family: 'MeiQingFont', sans-serif;
+        }
+
+        .amount {
+            font-size: 26px; /* 关键修复：还原为原本的大小 */
+            color: #000;
+            font-weight: 600;
+            margin-bottom: 20px;
+            font-family: 'MeiQingFont', sans-serif;
+        }
+
+        /* 分割线 */
+        .divider {
+            height: 0.5px;
+            background: #eeeeee;
+            margin: 0 20px 20px;
+        }
+
+        /* 详情列表 */
+        .detail-list {
+            padding: 0 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            margin-bottom: 12px;
+            font-size: 14.5px;
+            line-height: 1.5;
+        }
+
+        .label {
+            color: #888888;
+            width: 85px;
+            flex-shrink: 0;
+        }
+
+        .value {
+            color: #000000;
+            flex: 1;
+            word-break: break-all;
+        }
+
+        /* 针对条码数字和单号使用特殊字体 */
+        .special-font {
+            font-family: 'DCloudFont', sans-serif;
+        }
+
+        /* 商品说明换行 */
+        .multiline { display: block; }
+        .sub-line { display: block; margin-top: 2px; }
+
+        /* 条码区域 */
+        .barcode-section {
+            text-align: center;
+            margin-top: 20px;
+            padding: 10px 0;
+        }
+
+        .barcode-img {
+            width: 80%;
+            max-width: 280px;
+            height: auto;
+            margin: 0 auto;
+            display: block;
+        }
+
+        .barcode-num {
+            font-size: 14px;
+            color: #333;
+            margin-top: 6px;
+            letter-spacing: 0.5px;
+            font-family: 'DCloudFont', sans-serif;
+        }
+
+        /* 底部图片区域 */
+        .bottom-section {
+            width: 100%;
+            padding: 5px 20px;
+            background: white;
+            border-top: 8px solid #f0f0f0;
+        }
+
+        .bottom-custom-image {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            font-size: 11px;
+            color: #b2b2b2;
+            padding: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="javascript:history.back()" class="close-btn">×</a>
+        <a href="#" class="all-bills">全部账单</a>
+    </header>
+
+    <div class="content">
+        <div class="merchant-header">
+            <img src="./igs/gdlh.png" class="merchant-logo" id="previewLogo">
+            <div class="merchant-name" id="previewMerchantName"></div>
+            <div class="amount" id="previewAmount"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="detail-list">
+            <div class="detail-item"><span class="label">当前状态</span><span class="value">支付成功</span></div>
+            <div class="detail-item"><span class="label">支付时间</span><span class="value" id="previewPaymentTime"></span></div>
+            <div class="detail-item"><span class="label">商品</span><span class="value multiline" id="previewProductInfo"></span></div>
+            <div class="detail-item"><span class="label">商户全称</span><span class="value" id="previewMerchantFullName"></span></div>
+            <div class="detail-item"><span class="label">收单机构</span><span class="value multiline" id="previewAcquirer"></span></div>
+            <div class="detail-item"><span class="label">支付方式</span><span class="value" id="previewPaymentMethod"></span></div>
+            <div class="detail-item"><span class="label">交易单号</span><span class="value special-font" id="previewTradeNumber"></span></div>
+            <div class="detail-item"><span class="label">商户单号</span><span class="value">可在支持的商户扫码退款</span></div>
+        </div>
+
+        <div class="barcode-section">
+            <img src="./wxAllBills_files/barcode.png" class="barcode-img">
+            <div class="barcode-num" id="previewBarcodeNumber"></div>
+        </div>
+
+        <!-- 底部图片调用 -->
+        <div class="bottom-section">
+            <img src="./wxAllBills_files/25_54_3.jpg" class="bottom-custom-image">
+        </div>
+        <div class="footer-bottom">本服务由财付通提供</div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const region = urlParams.get('region');
+        const config = (window.regionConfigs && region) ? window.regionConfigs[region] : {};
+
+        // 辅助函数：生成随机数字
+        function generateRandomNumbers(length) {
+            let result = '';
+            for (let i = 0; i < length; i++) result += Math.floor(Math.random() * 10);
+            return result;
+        }
+
+        // 辅助函数：生成商品代码（找回数字码）
+        function generateProductCode(config, dateObj) {
+            const y = String(dateObj.getFullYear()).slice(-2);
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            const h = String(dateObj.getHours()).padStart(2, '0');
+            const min = String(dateObj.getMinutes()).padStart(2, '0');
+            const s = String(dateObj.getSeconds()).padStart(2, '0');
+            const dateTimePart = `${y}${m}${d}${h}${min}${s}`;
+            if (config.productCodeAlgorithm === 'date_random') return `${config.productCodePrefix || ''}${dateTimePart}${generateRandomNumbers(7)})`;
+            if (config.productCodeAlgorithm === 'datetime_random') return `${config.productCodePrefix || ''}${generateRandomNumbers(12)}${dateTimePart}`;
+            return '';
+        }
+
+        // 核心修复：兼容 iOS 的日期解析
+        let rawTime = urlParams.get('paymentTime') || "";
+        let paymentDateObj = rawTime ? new Date(rawTime.replace(/-/g, '/')) : new Date();
+        if (isNaN(paymentDateObj.getTime())) paymentDateObj = new Date();
+
+        const formatTime = (d) => {
+            return `${d.getFullYear()}年${String(d.getMonth()+1).padStart(2,'0')}月${String(d.getDate()).padStart(2,'0')}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+        };
+
+        // 填充数据
+        document.getElementById('previewMerchantName').textContent = urlParams.get('merchantName') || config.merchantName;
+        document.getElementById('previewAmount').textContent = '-' + parseFloat(urlParams.get('transferAmount') || 0).toFixed(2);
+        document.getElementById('previewPaymentTime').textContent = formatTime(paymentDateObj);
+        document.getElementById('previewMerchantFullName').textContent = urlParams.get('merchantFullName') || config.merchantFullName;
+        document.getElementById('previewPaymentMethod').textContent = urlParams.get('paymentMethod') || "零钱";
+        document.getElementById('previewTradeNumber').textContent = urlParams.get('tradeNumber') || "";
+        document.getElementById('previewBarcodeNumber').textContent = urlParams.get('barcodeNumber') || "";
+        document.getElementById('previewLogo').src = config.avatar ? `./igs/${config.avatar}` : './igs/gdlh.png';
+
+        // 【关键修复】：重新拼接商品名称和生成的数字代码
+        let prodName = urlParams.get('productName') || config.productName || "通行费";
+        if (config.showProductCode) {
+            prodName += generateProductCode(config, paymentDateObj);
+        }
+
+        const breakPos = (config.breakPositions && config.breakPositions.product) ? config.breakPositions.product : 3;
+        if (prodName.length > breakPos) {
+            document.getElementById('previewProductInfo').innerHTML = `${prodName.substring(0, breakPos)}<span class="sub-line">${prodName.substring(breakPos)}</span>`;
+        } else {
+            document.getElementById('previewProductInfo').textContent = prodName;
+        }
+
+        const acquirer = urlParams.get('acquirer') || config.acquirer || "";
+        const clearing = urlParams.get('clearingService') || config.clearingService || "";
+        document.getElementById('previewAcquirer').innerHTML = `${acquirer}<span class="sub-line">${clearing}</span>`;
+    });
+    </script>
+</body>
+</html>
