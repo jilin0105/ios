@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>微信付款账单详情生成器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="timePicker.css">
+    <script src="wxPayBillDetailGenerator_files/regions.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); color: #333; padding: 15px; min-height: 100vh; }
+        .container { width: 100%; max-width: 800px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); overflow: hidden; }
+        .settings-panel { padding: 20px; }
+        .section-title { font-size: 18px; margin-bottom: 15px; border-bottom: 1px solid #eaeaea; color: #07C160; display: flex; align-items: center; gap: 8px; }
+        label { display: block; margin-bottom: 8px; font-weight: 500; color: #555; }
+        input[type="text"]:not(#timePart), input[type="date"], select {
+            width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; background-color: #fff; -webkit-appearance: none;
+        }
+        input:focus, select:focus { border-color: #07C160; outline: none; box-shadow: 0 0 0 2px rgba(7, 193, 96, 0.1); }
+        .btn { display: inline-block; background: #07C160; color: white; border: none; padding: 14px; border-radius: 6px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 10px; }
+        .fixed-info { background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px solid #e9ecef; margin-bottom: 15px; font-size: 15px; }
+        .datetime-group { display: flex; gap: 10px; align-items: center; }
+        #bankCardInfo { font-size: 14px; color: #45a049; margin-top: 8px; padding: 8px; background-color: #f0fff0; border-radius: 4px; border: 1px solid #d4edd4; }
+        .datetime-group input[type="text"]#timePart { cursor: pointer; width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="settings-panel">
+            <h3 class="section-title"><i class="fab fa-weixin"></i> 微信账单参数设置</h3>
+            <label>商户简称</label>
+            <input type="text" id="merchantName">
+            <label>商户全称</label>
+            <input type="text" id="merchantFullName">
+            <label>支付金额 (元)</label>
+            <input type="text" id="transferAmount" inputmode="decimal">
+            <div class="fixed-info"><strong>当前状态：</strong>支付成功</div>
+            <label>支付时间</label>
+            <div class="datetime-group">
+                <input type="date" id="datePart">
+                <input type="text" id="timePart" placeholder="HH:MM:SS" readonly>
+            </div>
+            <label>商品</label>
+            <input type="text" id="productName">
+            <label>支付方式</label>
+            <select id="paymentMethod">
+                <option value="零钱">零钱</option>
+                <option value="零钱通">零钱通</option>
+                <option value="bank_card">银行卡 (自动生成)</option>
+            </select>
+            <div id="bankCardInfo" style="display: none;"></div>
+            <label>收单机构</label>
+            <input type="text" id="acquirer">
+            <label>收款清算服务</label>
+            <input type="text" id="clearingService">
+            <button class="btn" id="previewBtn">立即生成</button>
+            <button class="btn" onclick="window.history.back()" style="background: #6c757d;">返回上一页</button>
+        </div>
+    </div>
+
+    <div id="timePickerModal" class="time-picker-modal" style="display: none;">
+        <div class="time-picker-content">
+            <div class="time-picker-header">设置时间</div>
+            <div class="time-picker-body">
+                <div class="time-picker-columns">
+                    <div class="time-picker-column" id="hourColumn"></div>
+                    <span class="colon">:</span>
+                    <div class="time-picker-column" id="minuteColumn"></div>
+                    <span class="colon">:</span>
+                    <div class="time-picker-column" id="secondColumn"></div>
+                </div>
+                <div class="time-picker-selection-lines"></div>
+            </div>
+            <div class="time-picker-footer">
+                <button id="timePickerClear" class="btn-text">清除</button>
+                <button id="timePickerCancel" class="btn-text">取消</button>
+                <button id="timePickerSet" class="btn-text btn-primary">设置</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="timePicker.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        let currentRegionId = null;
+        const allInputs = {
+            merchantName: document.getElementById('merchantName'),
+            merchantFullName: document.getElementById('merchantFullName'),
+            transferAmount: document.getElementById('transferAmount'),
+            productName: document.getElementById('productName'),
+            paymentMethod: document.getElementById('paymentMethod'),
+            acquirer: document.getElementById('acquirer'),
+            clearingService: document.getElementById('clearingService'),
+            datePart: document.getElementById('datePart'),
+            timePart: document.getElementById('timePart'),
+        };
+        const bankCardInfoDiv = document.getElementById('bankCardInfo');
+        let generatedTradeNumber = '';
+        let generatedBarcodeNumber = '';
+
+        function generateAndDisplayBankCard() {
+            const banks = ["工商银行", "农业银行", "招商银行", "建设银行"];
+            const bank = banks[Math.floor(Math.random() * banks.length)];
+            const lastFour = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+            bankCardInfoDiv.textContent = `${bank}储蓄卡(${lastFour})`;
+            bankCardInfoDiv.style.display = 'block';
+        }
+
+        allInputs.paymentMethod.addEventListener('change', function() {
+            if (this.value === 'bank_card') generateAndDisplayBankCard();
+            else bankCardInfoDiv.style.display = 'none';
+        });
+
+        // 核心修复：日期兼容
+        function getDateTime() { 
+            return `${allInputs.datePart.value} ${allInputs.timePart.value}`.replace(/-/g, '/'); 
+        }
+
+        function generateTradeNumberFunc() {
+            const date = new Date(getDateTime());
+            const dtFull = `${date.getFullYear()}${(date.getMonth() + 1).toString().padStart(2, '0')}${date.getDate().toString().padStart(2, '0')}${date.getHours().toString().padStart(2, '0')}${date.getMinutes().toString().padStart(2, '0')}${date.getSeconds().toString().padStart(2, '0')}`;
+            generatedTradeNumber = `4200001954${dtFull}${Math.floor(Math.random()*9000+1000)}`;
+        }
+
+        function generateBarcodeNumberFunc(config) {
+            const date = new Date(getDateTime());
+            const prefix = config.barcodePrefix || '002225';
+            const format = config.barcodeTimeFormat || 'MMDDHHMMSS';
+            const M = String(date.getMonth() + 1).padStart(2, '0');
+            const D = String(date.getDate()).padStart(2, '0');
+            const H = String(date.getHours()).padStart(2, '0');
+            const m = String(date.getMinutes()).padStart(2, '0');
+            const S = String(date.getSeconds()).padStart(2, '0');
+            const YY = String(date.getFullYear()).slice(-2);
+            const timePart = (format === 'YYMMDDHHMMSS') ? `${YY}${M}${D}${H}${m}${S}` : `${M}${D}${H}${m}${S}`;
+            const suffix = Math.random().toString().slice(2, 2 + (config.barcodeSuffixLength || 8));
+            generatedBarcodeNumber = `${prefix}${timePart}${suffix}`;
+        }
+
+        function initialize() {
+            const now = new Date();
+            allInputs.datePart.value = now.toISOString().split('T')[0];
+            allInputs.timePart.value = now.toTimeString().split(' ')[0];
+            TimePicker.init(allInputs.timePart);
+            const urlParams = new URLSearchParams(window.location.search);
+            const region = urlParams.get('region') || '1';
+            currentRegionId = region;
+            const config = (typeof regionConfigs !== 'undefined' && regionConfigs[region]) ? regionConfigs[region] : {};
+            allInputs.merchantName.value = config.merchantName || "";
+            allInputs.merchantFullName.value = config.merchantFullName || "";
+            allInputs.productName.value = config.productName || "";
+            allInputs.acquirer.value = config.acquirer || "";
+            allInputs.clearingService.value = config.clearingService || "";
+            generateTradeNumberFunc();
+            generateBarcodeNumberFunc(config);
+        }
+
+        document.getElementById('previewBtn').addEventListener('click', function() {
+            if (!allInputs.transferAmount.value) {
+                allInputs.transferAmount.style.borderColor = '#ff4d4f';
+                allInputs.transferAmount.focus();
+                return;
+            }
+            const config = (typeof regionConfigs !== 'undefined') ? regionConfigs[currentRegionId] : {};
+            generateTradeNumberFunc();
+            generateBarcodeNumberFunc(config);
+            const queryParams = new URLSearchParams();
+            queryParams.append('region', currentRegionId);
+            queryParams.append('paymentTime', getDateTime().replace(/\//g, '-'));
+            queryParams.append('tradeNumber', generatedTradeNumber);
+            queryParams.append('barcodeNumber', generatedBarcodeNumber);
+            let pm = allInputs.paymentMethod.value === 'bank_card' ? bankCardInfoDiv.textContent : allInputs.paymentMethod.value;
+            queryParams.append('paymentMethod', pm);
+            ['merchantName', 'merchantFullName', 'transferAmount', 'productName', 'acquirer', 'clearingService'].forEach(k => queryParams.append(k, allInputs[k].value));
+            window.location.href = `wxAllBills.html?${queryParams.toString()}`;
+        });
+        initialize();
+    });
+    </script>
+</body>
+</html>
