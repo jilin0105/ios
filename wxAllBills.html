@@ -2,10 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <!-- 关键修复：锁定视口，防止 iOS 自动缩放导致显示不全 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>全部账单</title>
     <link rel="stylesheet" href="./wxAllBills_files/all.min.css">
     <script src="wxPayBillDetailGenerator_files/regions.js"></script>
@@ -16,32 +13,44 @@
        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif; }
        .merchant-name, .amount-value { font-family: 'MeiQingFont', sans-serif; }
        body { background: #ffffff; color: #333; line-height: 1.6; padding: 0; margin: 0; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
-       .floating-header { position: fixed; top: 0; left: 0; right: 0; height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 7px; background: #ffffff; z-index: 1000; border-bottom: 0.05px solid #f7f7f7; }
-       .back-btn { color: #000; font-size: 20px; text-decoration: none; font-weight: normal; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
-       .wechat-title { color: #000; font-size: 15px; font-weight: 500; transform: translateX(-8px); }
-       .content-wrapper { flex: 1; overflow-y: auto; padding-top: 60px; width: 100%; }
-       .preview-container { width: 100%; max-width: 100%; background: white; overflow: hidden; }
+       
+       /* 关键修复：顶部导航栏避开刘海 */
+       .floating-header { 
+           position: fixed; 
+           top: 0; left: 0; right: 0; 
+           height: calc(44px + env(safe-area-inset-top)); 
+           padding-top: env(safe-area-inset-top);
+           display: flex; justify-content: space-between; align-items: center; 
+           padding-left: 15px; padding-right: 15px;
+           background: #ffffff; z-index: 1000; border-bottom: 0.5px solid #f7f7f7; 
+       }
+       
+       .back-btn { color: #999; font-size: 24px; text-decoration: none; width: 30px; display: flex; align-items: center; }
+       .wechat-title { color: #7a7e83; font-size: 16px; font-weight: 400; }
+       
+       .content-wrapper { flex: 1; overflow-y: auto; padding-top: calc(44px + env(safe-area-inset-top)); }
+       .preview-container { width: 100%; background: white; overflow: hidden; }
        .preview-content { padding: 20px; padding-bottom: 0; }
        .preview-avatar { width: 45px; height: 45px; border-radius: 50%; margin: 0 auto 15px; overflow: hidden; }
        .preview-avatar img { width: 100%; height: 100%; object-fit: cover; }
        .merchant-name { font-size: 15px; font-weight: 500; text-align: center; margin-bottom: 8px; }
        .preview-amount { text-align: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #eaeaea; }
-       .amount-value { font-size: 26px; font-weight: 500; color: #000; margin: 10px 0; }
+       .amount-value { font-size: 32px; font-weight: 500; color: #000; margin: 10px 0; }
        .detail-section { margin-bottom: 8px; }
-       .detail-item { display: flex; margin-bottom: 6px; font-size: 13px; }
-       .detail-label { color: #888; width: 80px; flex-shrink: 0; }
+       .detail-item { display: flex; margin-bottom: 8px; font-size: 14px; }
+       .detail-label { color: #888; width: 85px; flex-shrink: 0; }
        .detail-value { color: #000; flex: 1; }
        .detail-value.multiline { display: flex; flex-direction: column; }
        #previewClearingService { color: #8c8c8c !important; }
-       .line.aligned-line { display: block; padding-left: 80px; text-indent: -80px; white-space: nowrap; margin-top: -2px; }
-       .detail-value.multiline .line { white-space: nowrap; }
-       .barcode-section { text-align: center; margin-top: 8px; padding-top: 8px; }
-       .barcode-img { width: 100%; max-width: 250px; height: auto; margin: 3px auto; display: block; }
-       .barcode-img.region-1, .barcode-img.region-2 { max-width: 210px; }
-       .barcode-number { font-size: 13px; color: #000; margin-top: 0.5px; letter-spacing: 0.5px; margin-bottom: 15px; }
+       .line.aligned-line { display: block; padding-left: 85px; text-indent: -85px; white-space: nowrap; margin-top: -2px; }
+       .barcode-section { text-align: center; margin-top: 15px; padding-top: 10px; }
+       .barcode-img { width: 80%; max-width: 260px; height: auto; margin: 0 auto; display: block; }
+       .barcode-number { font-size: 14px; color: #000; margin-top: 5px; letter-spacing: 0.5px; margin-bottom: 15px; }
+       
+       /* 底部图片区域 - 保持原样 */
        .bottom-section { width: 100%; padding: 5px 20px; background: white; border-top: 8px solid #f0f0f0; }
        .bottom-custom-image { width: 100%; height: auto; display: block; }
-       .footer-service { width: 100%; margin-left: calc(-50vw + 50%); text-align: center; padding: 30px 40px; background: #f2f3f4; color: #999; font-size: 10px; }
+       .footer-service { width: 100%; text-align: center; padding: 30px 0; background: #f2f3f4; color: #999; font-size: 11px; }
     </style>
 </head>
 <body>
@@ -56,7 +65,7 @@
                 <div class="merchant-name" id="previewMerchantName"></div>
                 <div class="preview-amount"><div class="amount-value" id="previewAmount"></div></div>
                 <div class="detail-section">
-                    <div class="detail-item"><span class="detail-label">当前状态</span><span class="detail-value" id="previewPaymentStatus"></span></div>
+                    <div class="detail-item"><span class="detail-label">当前状态</span><span class="detail-value">支付成功</span></div>
                     <div class="detail-item"><span class="detail-label">支付时间</span><span class="detail-value" id="previewPaymentTime"></span></div>
                     <div class="detail-item"><span class="detail-label">商品</span><span class="detail-value multiline" id="previewProductInfo"></span></div>
                 </div>
@@ -73,6 +82,7 @@
                     <div class="barcode-number" id="previewBarcodeNumber"></div>
                 </div>
             </div>
+            <!-- 底部图片调用 - 保持 1:1 -->
             <div class="bottom-section"><img src="./wxAllBills_files/25_54_3.jpg" alt="银行账单" class="bottom-custom-image"></div>
             <div class="footer-service">本服务由财付通提供</div>
         </div>
@@ -80,7 +90,6 @@
 
     <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // ====================== 1:1 原始辅助函数 =====================
         function generateRandomNumbers(length) {
             let result = '';
             for (let i = 0; i < length; i++) result += Math.floor(Math.random() * 10);
@@ -95,76 +104,29 @@
             const H = String(dateObj.getHours()).padStart(2, '0');
             const m = String(dateObj.getMinutes()).padStart(2, '0');
             const S = String(dateObj.getSeconds()).padStart(2, '0');
-
-            switch (format) {
-                case 'MMDDHHMMSS': return `${M}${D}${H}${m}${S}`;
-                case 'YYMMDDHHMMSS': return `${yy}${M}${D}${H}${m}${S}`;
-                default: return `${M}${D}${H}${m}${S}`;
-            }
+            return format === 'YYMMDDHHMMSS' ? `${yy}${M}${D}${H}${m}${S}` : `${M}${D}${H}${m}${S}`;
         }
 
-        function generateProductCode(config, dateObj) {
-            const y = String(dateObj.getFullYear()).slice(-2);
-            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-            const d = String(dateObj.getDate()).padStart(2, '0');
-            const h = String(dateObj.getHours()).padStart(2, '0');
-            const min = String(dateObj.getMinutes()).padStart(2, '0');
-            const s = String(dateObj.getSeconds()).padStart(2, '0');
-            const dateTimePart = `${y}${m}${d}${h}${min}${s}`;
-            switch(config.productCodeAlgorithm) {
-                case 'date_random': return `${config.productCodePrefix || ''}${dateTimePart}${generateRandomNumbers(7)})`;
-                case 'datetime_random': return `${config.productCodePrefix || ''}${generateRandomNumbers(12)}${dateTimePart}`;
-                default: return '';
-            }
-        }
-
-        // ====================== 1:1 原始主逻辑 (已修复 iOS 乱码) =====================
         function loadSettings() {
             const urlParams = new URLSearchParams(window.location.search);
             const region = urlParams.get('region');
-
-            if (!region || !window.regionConfigs || !window.regionConfigs[region]) {
-                alert('错误：URL中缺少有效的 region ID 参数，无法加载账单信息。');
-                document.body.innerHTML = '<h2 style="text-align:center; margin-top: 50px;">加载失败，请检查链接</h2>';
-                return;
-            }
+            const config = (window.regionConfigs && region) ? window.regionConfigs[region] : {};
             
-            const config = window.regionConfigs[region];
-            
-            // 【关键修复】：针对苹果 iOS 的日期解析补丁
+            // 【核心修复】：iOS 日期解析补丁
             let timeParam = urlParams.get('paymentTime');
-            let paymentDateObj;
-            if (timeParam) {
-                // 将横杠替换为斜杠，解决 iOS 上的 NaN 问题
-                paymentDateObj = new Date(timeParam.replace(/-/g, '/'));
-            } else {
-                paymentDateObj = new Date();
-            }
-            
+            let paymentDateObj = timeParam ? new Date(timeParam.replace(/-/g, '/')) : new Date();
+            if (isNaN(paymentDateObj.getTime())) paymentDateObj = new Date();
+
             const getValue = (key) => urlParams.get(key) || config[key] || '';
 
-            // 1. 填充基础信息
             document.getElementById('previewMerchantName').textContent = getValue('merchantName');
             document.getElementById('previewAmount').textContent = '-' + (parseFloat(urlParams.get('transferAmount') || 0).toFixed(2));
-            document.getElementById('previewPaymentStatus').textContent = '支付成功';
-            
-            // 格式化显示时间
             document.getElementById('previewPaymentTime').textContent = `${paymentDateObj.getFullYear()}年${String(paymentDateObj.getMonth() + 1).padStart(2, '0')}月${String(paymentDateObj.getDate()).padStart(2, '0')}日 ${String(paymentDateObj.getHours()).padStart(2, '0')}:${String(paymentDateObj.getMinutes()).padStart(2, '0')}:${String(paymentDateObj.getSeconds()).padStart(2, '0')}`;
-            
             document.getElementById('previewPaymentMethod').textContent = getValue('paymentMethod');
             document.getElementById('previewTradeNumber').textContent = getValue('tradeNumber');
-            
-            // 条码生成逻辑
-            const barcodePrefix = config.barcodePrefix || '002225';
-            const barcodeTimeFormat = config.barcodeTimeFormat || 'MMDDHHMMSS';
-            const barcodeSuffixLength = config.barcodeSuffixLength !== undefined ? config.barcodeSuffixLength : 8;
-            const timePart = formatBarcodeTime(paymentDateObj, barcodeTimeFormat);
-            const suffixPart = generateRandomNumbers(barcodeSuffixLength);
-            
-            document.getElementById('previewBarcodeNumber').textContent = urlParams.get('barcodeNumber') || `${barcodePrefix}${timePart}${suffixPart}`;
+            document.getElementById('previewBarcodeNumber').textContent = urlParams.get('barcodeNumber') || "";
             document.getElementById('previewAvatar').innerHTML = `<img src="./igs/${config.avatar || 'default.jpg'}" alt="头像">`;
             
-            // 2. 原始换行逻辑
             const applyMultiline = (element, text, breakPos) => {
                 if (!text || text.length <= breakPos) {
                     element.innerHTML = `<span class="line">${text}</span>`;
@@ -176,22 +138,9 @@
             applyMultiline(document.getElementById('previewMerchantFullName'), getValue('merchantFullName'), breakPositions.merchant || 999);
             applyMultiline(document.getElementById('previewAcquirer'), getValue('acquirer'), breakPositions.acquirer || 999);
             applyMultiline(document.getElementById('previewClearingService'), getValue('clearingService'), breakPositions.clearing || 999);
-
-            // 3. 原始商品名称逻辑
-            let finalProductName = getValue('productName');
-            if (config.showProductCode && config.productCodeAlgorithm) {
-                const generatedCode = generateProductCode(config, paymentDateObj);
-                finalProductName += generatedCode;
-            }
-            applyMultiline(document.getElementById('previewProductInfo'), finalProductName, breakPositions.product || 999);
+            applyMultiline(document.getElementById('previewProductInfo'), getValue('productName'), breakPositions.product || 999);
         }
-
-        try {
-            loadSettings();
-        } catch (e) {
-            console.error('页面加载错误:', e);
-            alert('页面加载失败，请刷新重试');
-        }
+        loadSettings();
     });
     </script>
 </body>
