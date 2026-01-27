@@ -1,0 +1,99 @@
+.time-picker-modal {
+    position: fixed;
+    z-index: 10000;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.time-picker-content {
+    background-color: #fff;
+    border-radius: 12px;
+    width: 85%;
+    max-width: 300px;
+    overflow: hidden;
+}
+
+.time-picker-header {
+    padding: 15px;
+    text-align: center;
+    font-size: 17px;
+    border-bottom: 0.5px solid #eee;
+}
+
+.time-picker-body {
+    position: relative;
+    height: 200px;
+    /* 关键修复：确保三列横向排列 */
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    padding: 0 10px;
+}
+
+.time-picker-columns {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+}
+
+.time-picker-column {
+    flex: 1;
+    height: 100%;
+    overflow-y: scroll;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: y mandatory;
+}
+.time-picker-column::-webkit-scrollbar { display: none; }
+
+.number-item {
+    height: 40px;
+    line-height: 40px;
+    text-align: center;
+    font-size: 18px;
+    color: #ccc;
+    scroll-snap-align: center;
+}
+
+.number-item.active {
+    color: #000;
+    font-weight: bold;
+    font-size: 22px;
+}
+
+.colon {
+    font-size: 20px;
+    font-weight: bold;
+    padding: 0 5px;
+}
+
+.time-picker-selection-lines {
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 40px;
+    transform: translateY(-50%);
+    border-top: 0.5px solid #ddd;
+    border-bottom: 0.5px solid #ddd;
+    pointer-events: none;
+}
+
+.time-picker-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 20px;
+    border-top: 0.5px solid #eee;
+}
+
+.btn-text {
+    border: none; background: none;
+    color: #07C160;
+    font-size: 16px;
+    padding: 10px;
+}
