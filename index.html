@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>高速账单生成系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .tab-container {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background-color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            border-bottom: 1px solid #eee;
+            height: 50px;
+        }
+        
+        .tab-buttons-group { display: flex; height: 100%; }
+
+        .tab-button {
+            width: 80px;
+            border: none;
+            background: none;
+            font-size: 17px;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            position: relative;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tab-button.active {
+            color: #1677ff;
+            font-weight: 600;
+        }
+
+        .tab-button.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 3px;
+            background-color: #1677ff;
+        }
+
+        .content-container {
+            padding-top: 65px;
+            padding-bottom: 30px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .region-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            padding: 15px;
+        }
+
+        /* 关键修复：针对小屏幕苹果手机适配 */
+        @media (max-width: 360px) {
+            .region-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .region-card {
+                height: 70px !important;
+                font-size: 14px !important;
+            }
+        }
+
+        .region-card {
+            background-color: #1677ff;
+            color: white;
+            border-radius: 8px;
+            padding: 5px;
+            text-align: center;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 80px;
+        }
+
+        .region-card:hover {
+            transform: translateY(-3px);
+            filter: brightness(1.05);
+        }
+
+        #parking .region-grid {
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            max-width: 600px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="tab-container">
+        <div class="tab-buttons-group">
+            <button class="tab-button active" data-tab="wx">VX票</button>
+            <button class="tab-button" data-tab="zfb">ZFB票</button>
+            <button class="tab-button" data-tab="parking">停车票</button>
+        </div>
+    </div>
+
+    <div class="content-container">
+        <!-- 微信票内容 -->
+        <div class="tab-content active" id="wx">
+            <div class="region-grid">
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=440000'">广东高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=2'">深圳高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=450000'">广西高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=330000'">浙江高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=410000'">河南高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=510000'">四川高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=130000'">河北高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=430000'">湖南高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=420000'">湖北高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=350000'">福建高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=340000'">安徽高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=210000'">辽宁高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=610000'">陕西高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=360000'">江西高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=530000'">云南高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=370000'">山东高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=230000'">黑龙江高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=140000'">山西高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=520004'">贵州高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=220000'">吉林高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=620000'">甘肃高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=310000'">上海高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=150000'">内蒙高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=320000'">江苏高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=1'">北京高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=120000'">天津高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=500000'">重庆高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=460000'">海南高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=640000'">宁夏高速</div>
+                <div class="region-card" onclick="window.location.href='wxPayBillDetailGenerator.html?region=630000'">青海高速</div>
+            </div>
+        </div>
+
+        <!-- 支付宝票内容 -->
+        <div class="tab-content" id="zfb">
+            <div class="region-grid">
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=1'">广东高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=2'">深圳高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=3'">广西高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=4'">浙江高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=5'">河南高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=6'">四川高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=7'">河北高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=8'">湖南高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=9'">湖北高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=10'">福建高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=11'">安徽高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=12'">辽宁高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=13'">陕西高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=14'">江西高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=15'">云南高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=16'">山东高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=17'">黑龙江高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=18'">山西高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=19'">贵州高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=20'">吉林高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=21'">甘肃高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=22'">上海高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=23'">内蒙高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=24'">江苏高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=25'">北京高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=26'">天津高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=27'">重庆高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=28'">海南高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=29'">宁夏高速</div>
+                <div class="region-card" onclick="window.location.href='zfbPayBillDetailGenerator.html?region=30'">青海高速</div>
+            </div>
+        </div>
+
+        <!-- 停车票内容 -->
+        <div class="tab-content" id="parking">
+            <div class="region-grid">
+                <div class="region-card" onclick="window.location.href='ETCDetail.html'">
+                    <strong>无条码停车票</strong>
+                </div>
+                <div class="region-card" onclick="window.location.href='ETCetail.html'">
+                    <strong>有条形码停车票</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                button.classList.add('active');
+                const tabId = button.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
