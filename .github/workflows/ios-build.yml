@@ -11,7 +11,7 @@ jobs:
       - name: 设置 Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       - name: 自动修复目录并初始化
         run: |
@@ -32,23 +32,23 @@ jobs:
 
       - name: 编译 Xcode 项目
         run: |
-          # 自动寻找项目路径，适配不同版本的 Capacitor 结构
-          WORKSPACE_PATH=$(find ios -name "*.xcworkspace" | head -n 1)
-          if [ -z "$WORKSPACE_PATH" ]; then
-            echo "错误：未发现 .xcworkspace 文件，尝试使用 .xcodeproj"
-            PROJECT_PATH=$(find ios -name "*.xcodeproj" | head -n 1)
-            BUILD_CMD="-project $PROJECT_PATH"
+          # Capacitor 9 使用 SPM，没有 App.xcworkspace，直接定位 .xcodeproj
+          PROJECT_PATH=$(find ios -name "*.xcodeproj" | head -n 1)
+          echo "正在使用工程文件: $PROJECT_PATH"
+          xcodebuild -list -project "$PROJECT_PATH"
+
+          if xcodebuild -list -project "$PROJECT_PATH" | grep -q '^ *App$'; then
+            echo "使用 scheme: App"
+            TARGET_ARG="-scheme App -derivedDataPath build"
           else
-            BUILD_CMD="-workspace $WORKSPACE_PATH"
+            echo "未找到共享 scheme，改用 target: App"
+            TARGET_ARG="-target App"
           fi
 
-          echo "正在使用工程文件: $WORKSPACE_PATH $PROJECT_PATH"
-
-          xcodebuild $BUILD_CMD \
-                     -scheme App \
+          xcodebuild -project "$PROJECT_PATH" \
+                     $TARGET_ARG \
                      -configuration Debug \
                      -sdk iphoneos \
-                     -derivedDataPath build \
                      CODE_SIGNING_ALLOWED=NO \
                      CODE_SIGNING_REQUIRED=NO \
                      CODE_SIGN_IDENTITY="" \
